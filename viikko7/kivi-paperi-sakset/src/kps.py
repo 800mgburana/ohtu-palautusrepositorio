@@ -15,6 +15,9 @@ class KPS:
             tuomari.kirjaa_siirto(ekan_siirto, tokan_siirto)
             print(tuomari)
 
+            if tuomari.ekan_pisteet == 5 or tuomari.tokan_pisteet == 5:
+                break
+
             ekan_siirto = input("Ensimmäisen pelaajan siirto: ")
             tokan_siirto = self._toinen_siirto()
             if self.tekoaly: self.tekoaly.aseta_siirto(ekan_siirto)

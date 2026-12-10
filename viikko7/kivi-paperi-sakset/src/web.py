@@ -80,6 +80,11 @@ class WebHandler(BaseHTTPRequestHandler):
         pelaajan_siirto = data.get("move")
         toinen_siirto = data.get("secondMove")
         peli = istunto["peli"]
+        tuomari = istunto["tuomari"]
+        if tuomari.ekan_pisteet >= 5 or tuomari.tokan_pisteet >= 5:
+            self._json_vastaus(400, {"error": "Peli on jo päättynyt"})
+            return
+
         if not peli._onko_ok_siirto(pelaajan_siirto):
             self._json_vastaus(400, {"error": "Valitse kivi, paperi tai sakset"})
             return
@@ -94,7 +99,6 @@ class WebHandler(BaseHTTPRequestHandler):
             vastustajan_siirto = tekoaly.anna_siirto()
             tekoaly.aseta_siirto(pelaajan_siirto)
 
-        tuomari = istunto["tuomari"]
         vanhat_pisteet = (tuomari.ekan_pisteet, tuomari.tokan_pisteet, tuomari.tasapelit)
         tuomari.kirjaa_siirto(pelaajan_siirto, vastustajan_siirto)
         uudet_pisteet = (tuomari.ekan_pisteet, tuomari.tokan_pisteet, tuomari.tasapelit)
@@ -105,6 +109,8 @@ class WebHandler(BaseHTTPRequestHandler):
         else:
             tulos = "tie"
 
+        peli_paattyi = tuomari.ekan_pisteet == 5 or tuomari.tokan_pisteet == 5
+
         self._json_vastaus(200, {
             "playerMove": pelaajan_siirto,
             "opponentMove": vastustajan_siirto,
@@ -114,6 +120,7 @@ class WebHandler(BaseHTTPRequestHandler):
                 "opponent": tuomari.tokan_pisteet,
                 "ties": tuomari.tasapelit,
             },
+            "gameOver": peli_paattyi,
         })
 
     def _json_vastaus(self, tila, data):

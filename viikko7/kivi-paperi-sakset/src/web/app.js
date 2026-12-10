@@ -9,6 +9,7 @@ let gameId;
 let toastTimer;
 let busy = false;
 let playerOneMove;
+let gameOver = false;
 
 async function request(url, data) {
   const response = await fetch(url, {
@@ -33,6 +34,8 @@ async function newGame() {
     const game = await request("/api/game", { mode: mode.value });
     gameId = game.id;
     playerOneMove = undefined;
+    gameOver = false;
+    buttons.forEach((button) => { button.disabled = false; });
     document.querySelector("#player-score").textContent = "0";
     document.querySelector("#opponent-score").textContent = "0";
     document.querySelector("#tie-score").textContent = "0";
@@ -40,7 +43,7 @@ async function newGame() {
     document.querySelector("#player-hand").textContent = "—";
     document.querySelector("#opponent-hand").textContent = "—";
     message.className = "message";
-    message.textContent = "Paras kolmesta? Ei — pelaa niin monta kuin haluat.";
+    message.textContent = "Pelaa, kunnes jompikumpi saa viisi voittoa.";
     const opponent = mode.value === "players" ? "PELAAJA 2" : "TEKOÄLY";
     document.querySelector("#opponent-label").textContent = opponent;
     document.querySelector("#round-opponent-label").textContent = opponent;
@@ -51,7 +54,7 @@ async function newGame() {
 }
 
 async function play(move) {
-  if (!gameId || busy) return;
+  if (!gameId || busy || gameOver) return;
   if (mode.value === "players" && !playerOneMove) {
     playerOneMove = move;
     document.querySelector("#prompt").textContent = "Pelaaja 2, valitse siirto";
@@ -76,12 +79,19 @@ async function play(move) {
     const words = { win: "Kierros sinun!", loss: "Tällä kertaa vastustaja vei kierroksen.", tie: "Tasapeli — sama ajatus!" };
     message.textContent = words[round.result];
     message.className = `message ${round.result}`;
-    document.querySelector("#prompt").textContent = "Seuraava kierros?";
+    if (round.gameOver) {
+      gameOver = true;
+      message.textContent = round.score.player === 5 ? "Voitit koko pelin!" : "Vastustaja voitti koko pelin.";
+      message.className = `message ${round.result}`;
+      document.querySelector("#prompt").textContent = "Peli päättyi";
+    } else {
+      document.querySelector("#prompt").textContent = "Seuraava kierros?";
+    }
   } catch (error) {
     showToast(error.message);
   } finally {
     busy = false;
-    buttons.forEach((button) => { button.disabled = false; });
+    buttons.forEach((button) => { button.disabled = gameOver; });
   }
 }
 

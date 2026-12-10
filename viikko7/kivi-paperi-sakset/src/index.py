@@ -16,21 +16,21 @@ def main():
 
         if vastaus.endswith("a"):
             print(
-                "Peli loppuu kun pelaaja antaa virheellisen siirron eli jonkun muun kuin k, p tai s"
+                "Peli loppuu, kun pelaaja saa viisi voittoa tai antaa virheellisen siirron"
             )
             kaksinpeli = KPSPelaajaVsPelaaja()
             kaksinpeli.pelaa()
 
         elif vastaus.endswith("b"):
             print(
-                "Peli loppuu kun pelaaja antaa virheellisen siirron eli jonkun muun kuin k, p tai s"
+                "Peli loppuu, kun pelaaja saa viisi voittoa tai antaa virheellisen siirron"
             )
             yksinpeli = KPSTekoaly()
             yksinpeli.pelaa()
 
         elif vastaus.endswith("c"):
             print(
-                "Peli loppuu kun pelaaja antaa virheellisen siirron eli jonkun muun kuin k, p tai s"
+                "Peli loppuu, kun pelaaja saa viisi voittoa tai antaa virheellisen siirron"
             )
             haastava_yksinpeli = KPSParempiTekoaly()
             haastava_yksinpeli.pelaa()
