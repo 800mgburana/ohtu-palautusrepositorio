@@ -1,0 +1,2 @@
+- kyseessä on uv-projekti
+- olemassa olevaa koodia tulee hyödyntää mahdollisimman paljon, eikä pelilogiikkaa saa toteuttaa uudelleen
