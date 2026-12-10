@@ -43,7 +43,7 @@ async function newGame() {
     document.querySelector("#player-hand").textContent = "—";
     document.querySelector("#opponent-hand").textContent = "—";
     message.className = "message";
-    message.textContent = "Pelaa, kunnes jompikumpi saa viisi voittoa.";
+    message.textContent = "";
     const opponent = mode.value === "players" ? "PELAAJA 2" : "TEKOÄLY";
     document.querySelector("#opponent-label").textContent = opponent;
     document.querySelector("#round-opponent-label").textContent = opponent;
