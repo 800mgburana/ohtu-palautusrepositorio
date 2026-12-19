@@ -1,6 +1,9 @@
 # "Muistava tekoäly"
 class TekoalyParannettu:
     def __init__(self, muistin_koko):
+        if type(muistin_koko) is not int or muistin_koko <= 0:
+            raise ValueError("Muistin koon täytyy olla positiivinen kokonaisluku")
+
         self._muisti = [None] * muistin_koko
         self._vapaa_muisti_indeksi = 0
 
@@ -30,16 +33,9 @@ class TekoalyParannettu:
                 else:
                     s = s + 1
 
-        # Tehdään siirron valinta esimerkiksi seuraavasti;
-        # - jos kiviä eniten, annetaan aina paperi
-        # - jos papereita eniten, annetaan aina sakset
-        # muulloin annetaan aina kivi
-        if k > p or k > s:
-            return "p"
-        elif p > k or p > s:
-            return "s"
-        else:
-            return "k"
+        # Tasatilanteessa valitaan ensimmäinen suurimman määrän siirtoista.
+        yleisin_siirto = max(("k", "p", "s"), key={"k": k, "p": p, "s": s}.get)
+        return {"k": "p", "p": "s", "s": "k"}[yleisin_siirto]
 
         # Tehokkaampiakin tapoja löytyy, mutta niistä lisää
         # Johdatus Tekoälyyn kurssilla!

@@ -4,6 +4,11 @@ from kps_parempi_tekoaly import KPSParempiTekoaly
 
 
 def main():
+    pelin_lopputeksti = (
+        "Peli loppuu, kun pelaaja saa vähintään kolme voittoa ja johtaa kahdella "
+        "tai antaa virheellisen siirron"
+    )
+
     while True:
         print("Valitse pelataanko"
               "\n (a) Ihmistä vastaan"
@@ -15,23 +20,17 @@ def main():
         vastaus = input()
 
         if vastaus.endswith("a"):
-            print(
-                "Peli loppuu, kun pelaaja saa viisi voittoa tai antaa virheellisen siirron"
-            )
+            print(pelin_lopputeksti)
             kaksinpeli = KPSPelaajaVsPelaaja()
             kaksinpeli.pelaa()
 
         elif vastaus.endswith("b"):
-            print(
-                "Peli loppuu, kun pelaaja saa viisi voittoa tai antaa virheellisen siirron"
-            )
+            print(pelin_lopputeksti)
             yksinpeli = KPSTekoaly()
             yksinpeli.pelaa()
 
         elif vastaus.endswith("c"):
-            print(
-                "Peli loppuu, kun pelaaja saa viisi voittoa tai antaa virheellisen siirron"
-            )
+            print(pelin_lopputeksti)
             haastava_yksinpeli = KPSParempiTekoaly()
             haastava_yksinpeli.pelaa()
             

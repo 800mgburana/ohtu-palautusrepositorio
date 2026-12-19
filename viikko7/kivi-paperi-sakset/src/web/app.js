@@ -81,7 +81,7 @@ async function play(move) {
     message.className = `message ${round.result}`;
     if (round.gameOver) {
       gameOver = true;
-      message.textContent = round.score.player === 5 ? "Voitit koko pelin!" : "Vastustaja voitti koko pelin.";
+      message.textContent = round.score.player > round.score.opponent ? "Voitit koko pelin!" : "Vastustaja voitti koko pelin.";
       message.className = `message ${round.result}`;
       document.querySelector("#prompt").textContent = "Peli päättyi";
     } else {
@@ -102,7 +102,7 @@ buttons.forEach((button) => {
 mode.addEventListener("change", newGame);
 document.querySelector("#reset").addEventListener("click", newGame);
 document.addEventListener("keydown", (event) => {
-  if (event.target.matches("select, input, textarea")) return;
+  if (event.target.matches("input, textarea, select") || event.target.isContentEditable) return;
   const keyMoves = { "1": "k", "2": "p", "3": "s" };
   const move = keyMoves[event.key];
   if (move) play(move);

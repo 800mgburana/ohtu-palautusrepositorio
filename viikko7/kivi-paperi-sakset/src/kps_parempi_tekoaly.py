@@ -3,5 +3,5 @@ from tekoaly_parannettu import TekoalyParannettu
 
 
 class KPSParempiTekoaly(KPS):
-    def __init__(self, tekoaly=TekoalyParannettu(10)):
-        super().__init__(tekoaly)
+    def __init__(self, tekoaly=None):
+        super().__init__(tekoaly if tekoaly is not None else TekoalyParannettu(10))

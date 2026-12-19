@@ -1,6 +1,7 @@
 import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from threading import RLock
 from urllib.parse import urlparse
 from uuid import uuid4
 
@@ -14,7 +15,9 @@ from tuomari import Tuomari
 
 WEB_DIR = Path(__file__).parent / "web"
 PELIT = {}
-SIIRROT = {"k": "Kivi", "p": "Paperi", "s": "Sakset"}
+PELIT_LUKKO = RLock()
+PELIT_ENIMMAISMAARA = 1000
+PYYNNON_ENIMMAISKOKO = 16 * 1024
 
 
 def uusi_peli(moodi):
@@ -28,7 +31,10 @@ def uusi_peli(moodi):
         raise ValueError("Tuntematon pelimuoto")
 
     tunniste = str(uuid4())
-    PELIT[tunniste] = {"peli": peli, "tuomari": Tuomari(), "moodi": moodi}
+    with PELIT_LUKKO:
+        while len(PELIT) >= PELIT_ENIMMAISMAARA:
+            PELIT.pop(next(iter(PELIT)))
+        PELIT[tunniste] = {"peli": peli, "tuomari": Tuomari(), "moodi": moodi}
     return tunniste
 
 
@@ -56,10 +62,40 @@ class WebHandler(BaseHTTPRequestHandler):
     def do_POST(self):
         polku = urlparse(self.path).path
         try:
-            data = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
+            pituusotsake = self.headers.get("Content-Length")
+            if pituusotsake is None:
+                self.close_connection = True
+                self._json_vastaus(400, {"error": "Content-Length puuttuu"})
+                return
+            try:
+                pituus = int(pituusotsake)
+            except ValueError:
+                self.close_connection = True
+                self._json_vastaus(400, {"error": "Virheellinen Content-Length"})
+                return
+            if pituus < 0:
+                self.close_connection = True
+                self._json_vastaus(400, {"error": "Virheellinen Content-Length"})
+                return
+            if pituus > PYYNNON_ENIMMAISKOKO:
+                self.close_connection = True
+                self._json_vastaus(413, {"error": "Pyyntö on liian suuri"})
+                return
+
+            runko = self.rfile.read(pituus)
+            if len(runko) != pituus:
+                self.close_connection = True
+                self._json_vastaus(400, {"error": "Pyyntörunko on puutteellinen"})
+                return
+            data = json.loads(runko)
+            if not isinstance(data, dict):
+                self._json_vastaus(400, {"error": "Pyynnön tulee olla JSON-olio"})
+                return
+
             if polku == "/api/game":
-                tunniste = uusi_peli(data.get("mode"))
-                self._json_vastaus(201, {"id": tunniste, "mode": PELIT[tunniste]["moodi"]})
+                moodi = data.get("mode")
+                tunniste = uusi_peli(moodi)
+                self._json_vastaus(201, {"id": tunniste, "mode": moodi})
                 return
 
             osat = polku.strip("/").split("/")
@@ -68,10 +104,14 @@ class WebHandler(BaseHTTPRequestHandler):
                 return
 
             self._json_vastaus(404, {"error": "Reittiä ei löydy"})
-        except (ValueError, json.JSONDecodeError) as virhe:
-            self._json_vastaus(400, {"error": str(virhe)})
+        except (ValueError, json.JSONDecodeError, UnicodeDecodeError):
+            self._json_vastaus(400, {"error": "Virheellinen pyyntö"})
 
     def _pelaa(self, tunniste, data):
+        with PELIT_LUKKO:
+            self._pelaa_lukittuna(tunniste, data)
+
+    def _pelaa_lukittuna(self, tunniste, data):
         istunto = PELIT.get(tunniste)
         if istunto is None:
             self._json_vastaus(404, {"error": "Peliä ei löydy"})
@@ -81,23 +121,23 @@ class WebHandler(BaseHTTPRequestHandler):
         toinen_siirto = data.get("secondMove")
         peli = istunto["peli"]
         tuomari = istunto["tuomari"]
-        if tuomari.ekan_pisteet >= 5 or tuomari.tokan_pisteet >= 5:
+        if peli.peli_paattynyt(tuomari):
             self._json_vastaus(400, {"error": "Peli on jo päättynyt"})
             return
 
-        if not peli._onko_ok_siirto(pelaajan_siirto):
+        if not peli.onko_ok_siirto(pelaajan_siirto):
             self._json_vastaus(400, {"error": "Valitse kivi, paperi tai sakset"})
             return
 
         if istunto["moodi"] == "players":
-            if not peli._onko_ok_siirto(toinen_siirto):
+            if not peli.onko_ok_siirto(toinen_siirto):
                 self._json_vastaus(400, {"error": "Toisen pelaajan siirto puuttuu"})
                 return
             vastustajan_siirto = toinen_siirto
         else:
             tekoaly = peli.tekoaly
-            vastustajan_siirto = tekoaly.anna_siirto()
             tekoaly.aseta_siirto(pelaajan_siirto)
+            vastustajan_siirto = tekoaly.anna_siirto()
 
         vanhat_pisteet = (tuomari.ekan_pisteet, tuomari.tokan_pisteet, tuomari.tasapelit)
         tuomari.kirjaa_siirto(pelaajan_siirto, vastustajan_siirto)
@@ -109,7 +149,7 @@ class WebHandler(BaseHTTPRequestHandler):
         else:
             tulos = "tie"
 
-        peli_paattyi = tuomari.ekan_pisteet == 5 or tuomari.tokan_pisteet == 5
+        peli_loppui = peli.peli_paattynyt(tuomari)
 
         self._json_vastaus(200, {
             "playerMove": pelaajan_siirto,
@@ -120,7 +160,7 @@ class WebHandler(BaseHTTPRequestHandler):
                 "opponent": tuomari.tokan_pisteet,
                 "ties": tuomari.tasapelit,
             },
-            "gameOver": peli_paattyi,
+            "gameOver": peli_loppui,
         })
 
     def _json_vastaus(self, tila, data):

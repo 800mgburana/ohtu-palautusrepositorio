@@ -1,4 +1,3 @@
-from tuomari import Tuomari
 from kps import KPS
 
 class KPSPelaajaVsPelaaja(KPS):
